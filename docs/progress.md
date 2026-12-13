@@ -301,4 +301,5 @@
 - 親フォルダー `2026年度` は別のリポジトリ（GitHub `IMAI-BIBAI/2026--`）。wiki-explorer はその中の未登録のフォルダー
 - 自動公開の設定 `.github/workflows/deploy.yml` を作成（main への push で型チェック・単体テスト・ビルド → GitHub Pages に公開。E2E は実 API を使うため含めない）
 - 利用者の指示で、会社・所属に関する記述を削除（プロキシの説明は一般的な表現に変更）。履歴を1コミットにまとめた
-- `IMAI-BIBAI/wiki-explorer`（Public）の main に push 済み（2026-12-13）。次は Pages の有効化（Source: GitHub Actions）と公開環境での確認
+- `IMAI-BIBAI/wiki-explorer`（Public）の main に push 済み（2026-12-13）。Pages を有効化（Source: GitHub Actions）し、自動公開が成功
+- 公開 URL: https://imai-bibai.github.io/wiki-explorer/ 。ページと JS・CSS の読み込み（200）を確認。利用者が公開ページで検索 → 詳細ページの表示を確認（2026-12-13）
