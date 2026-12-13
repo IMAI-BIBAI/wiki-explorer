@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "note": "おすすめ探索テーマ。keywords は検索語の候補であり、表示するデータは検索時に Wikipedia から取得する。",
+  "themes": [
+    { "id": "sengoku", "title": "戦国時代の武将たち", "description": "天下統一をめぐる武将と合戦をたどる", "category": "history",
+      "keywords": ["織田信長", "豊臣秀吉", "徳川家康", "武田信玄", "上杉謙信", "関ヶ原の戦い"] },
+    { "id": "space", "title": "宇宙探査の歴史", "description": "人類はどこまで宇宙に到達したのか", "category": "space",
+      "keywords": ["アポロ11号", "はやぶさ2", "ボイジャー1号", "国際宇宙ステーション", "ジェイムズ・ウェッブ宇宙望遠鏡"] },
+    { "id": "nobel", "title": "ノーベル賞の科学者", "description": "世界を変えた発見と研究者", "category": "science",
+      "keywords": ["マリ・キュリー", "湯川秀樹", "アルベルト・アインシュタイン", "山中伸弥", "iPS細胞"] },
+    { "id": "carmakers", "title": "日本の自動車メーカー", "description": "創業者と歩みからみる自動車産業", "category": "organization",
+      "keywords": ["トヨタ自動車", "本田技研工業", "日産自動車", "マツダ", "SUBARU"] },
+    { "id": "heritage", "title": "世界遺産をめぐる", "description": "人類が守り伝える文化と自然", "category": "architecture",
+      "keywords": ["法隆寺", "屋久島", "万里の長城", "マチュ・ピチュ", "タージ・マハル"] },
+    { "id": "film", "title": "名作映画と映画監督", "description": "映画史に名を残す作品と監督", "category": "film",
+      "keywords": ["黒澤明", "宮崎駿", "七人の侍", "スティーヴン・スピルバーグ", "小津安二郎"] }
+  ]
+}

@@ -1,0 +1,104 @@
+@import 'tailwindcss';
+
+/* ダークモードは <html class="dark"> で切り替える */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Yu Gothic UI', 'Meiryo', system-ui, sans-serif;
+  --color-navy-950: #071330;
+  --color-navy-900: #0c1f4a;
+  --color-navy-800: #132c63;
+  --color-navy-700: #1c3b7d;
+  --color-brand-50: #eff5ff;
+  --color-brand-100: #dbe8fe;
+  --color-brand-500: #3b7cf6;
+  --color-brand-600: #2563eb;
+  --color-brand-700: #1d4fd8;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-slate-100 text-slate-800 antialiased dark:bg-[#0a1122] dark:text-slate-200;
+    font-size: 15px;
+    line-height: 1.7;
+  }
+  :focus-visible {
+    @apply outline-3 outline-offset-2 outline-brand-500;
+  }
+  ::selection {
+    @apply bg-brand-100 dark:bg-brand-700/60;
+  }
+}
+
+/* 共通部品（@utility にすると他のクラスと組み合わせたり ! で上書きしたりできる） */
+@utility panel {
+  @apply rounded-xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-white/10 dark:bg-[#111a30];
+}
+@utility panel-title {
+  @apply flex items-center gap-2 text-[13px] font-bold tracking-wide text-slate-500 dark:text-slate-400;
+}
+@utility btn {
+  @apply inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-3.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn bg-brand-600 text-white hover:bg-brand-700;
+}
+@utility btn-ghost {
+  @apply btn text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10;
+}
+@utility btn-outline {
+  @apply btn border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-transparent dark:text-slate-200 dark:hover:bg-white/5;
+}
+@utility chip {
+  @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium;
+}
+@utility link {
+  @apply text-brand-600 underline-offset-2 hover:underline dark:text-blue-400;
+}
+
+/* 読み込み中の骨組み表示 */
+@keyframes shimmer {
+  0% { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+.skeleton {
+  background: linear-gradient(90deg, rgb(226 232 240) 0px, rgb(241 245 249) 160px, rgb(226 232 240) 320px);
+  background-size: 800px 100%;
+  animation: shimmer 1.4s infinite linear;
+}
+.dark .skeleton {
+  background: linear-gradient(90deg, rgb(30 41 66) 0px, rgb(42 55 84) 160px, rgb(30 41 66) 320px);
+  background-size: 800px 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
+}
+
+/* 印刷・PDF（要件 6.13：ブラウザの印刷機能を使う）。
+   ヘッダー・操作ボタンを隠し、ページの URL・印刷日時・出典（AppShell の PrintInfo）を書き足す。 */
+.print-only { display: none; }
+@media print {
+  @page { margin: 12mm; }
+  html, body { background: #fff !important; }
+  body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  /* 操作用のボタン（btn 系）は隠す。一覧の行などのボタンは中身が情報なので残す */
+  .no-print, [role='toolbar'], .btn, .btn-primary, .btn-outline, .btn-ghost, input[type='file'], a[href='#main'] { display: none !important; }
+  .print-only { display: block !important; }
+  span.print-only { display: inline !important; }
+  /* 画面上で固定・追従している部分は、印刷では普通に流す */
+  .sticky, .fixed { position: static !important; }
+  .panel { box-shadow: none !important; break-inside: avoid-page; }
+  /* 横スクロールの表は、はみ出さないよう折り返す */
+  .overflow-x-auto { overflow: visible !important; }
+  table { break-inside: auto; }
+  tr { break-inside: avoid; }
+  a { color: inherit !important; text-decoration: none !important; }
+}
+
+/* スマートフォンでは注記の文字を少し大きくする（要件 12.5「読みにくい小さな文字を使用しない」） */
+@media (max-width: 639px) {
+  .text-\[11px\] { font-size: 12px; }
+}

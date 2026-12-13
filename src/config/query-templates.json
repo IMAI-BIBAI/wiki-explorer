@@ -1,0 +1,230 @@
+{
+  "schemaVersion": 1,
+  "note": "条件検索のテンプレート（要件 6.10）。inner は ?item と ?sl（記事の言語数）を必ず含む SELECT。{{名前}} は検証済みの入力値（QID は wd:Q…、年は整数）に置き換え、[[名前]] は optional の同名の断片を入力があるときだけ入れる。利用者の入力をそのまま SPARQL に連結しない。",
+  "templates": [
+    {
+      "id": "people-from-place",
+      "title": "北海道出身の著名人",
+      "description": "指定した場所（都道府県・市町村など）で生まれた人物を、記事の多い順に表示します。",
+      "icon": "MapPin",
+      "params": [
+        { "id": "place", "label": "出生地", "type": "entity", "required": true, "default": { "qid": "Q1037393", "label": "北海道" }, "placeholder": "例：北海道、京都市" }
+      ],
+      "inner": "SELECT DISTINCT ?item ?sl ?pob WHERE { ?item wdt:P19 ?pob . ?pob wdt:P131* {{place}} . ?item wdt:P31 wd:Q5 ; wikibase:sitelinks ?sl . }",
+      "order": "DESC(?sl)",
+      "outer": "OPTIONAL { ?item p:P569/psv:P569 ?bN . ?bN wikibase:timeValue ?birth ; wikibase:timePrecision ?birthP ; wikibase:timeCalendarModel ?birthC . }",
+      "columns": [
+        { "var": "pob", "label": "出生地", "type": "entity", "inner": true },
+        { "var": "birth", "label": "生年月日", "type": "date" }
+      ]
+    },
+    {
+      "id": "companies-founded",
+      "title": "1980年代に設立された日本企業",
+      "description": "国と設立年の範囲で企業を探します。設立日が複数登録されている場合は最も古い日で判定します。40 秒ほどかかることがあります。",
+      "icon": "Building2",
+      "params": [
+        { "id": "country", "label": "国", "type": "entity", "required": true, "default": { "qid": "Q17", "label": "日本" }, "placeholder": "例：日本、アメリカ合衆国" },
+        { "id": "from", "label": "設立年（から）", "type": "year", "required": true, "default": 1980 },
+        { "id": "to", "label": "設立年（まで）", "type": "year", "required": true, "default": 1989 }
+      ],
+      "inner": "SELECT ?item (SAMPLE(?s) AS ?sl) (MIN(?d) AS ?founded) WHERE { hint:Query hint:optimizer \"None\" . VALUES ?t { wd:Q4830453 wd:Q783794 wd:Q6881511 wd:Q891723 wd:Q134161 } ?item wdt:P31 ?t . ?item wdt:P17 {{country}} . ?item wdt:P571 ?d ; wikibase:sitelinks ?s . } GROUP BY ?item HAVING (YEAR(?founded) >= {{from}} && YEAR(?founded) <= {{to}})",
+      "order": "DESC(?sl)",
+      "outer": "OPTIONAL { ?item p:P571/psv:P571 ?fN . ?fN wikibase:timeValue ?founded ; wikibase:timePrecision ?foundedP ; wikibase:timeCalendarModel ?foundedC . }",
+      "columns": [
+        { "var": "founded", "label": "設立", "type": "date", "inner": true }
+      ],
+      "notes": "企業の分類は「企業・会社・事業者・公開会社・株式会社」として登録された項目に限ります。"
+    },
+    {
+      "id": "office-holders",
+      "title": "日本の歴代内閣総理大臣",
+      "description": "公職（役職）に就いた人物を、就任日の順に表示します。役職を変えると他の公職でも探せます。",
+      "icon": "Landmark",
+      "params": [
+        { "id": "position", "label": "公職", "type": "entity", "required": true, "default": { "qid": "Q274948", "label": "内閣総理大臣" }, "placeholder": "例：内閣総理大臣、アメリカ合衆国大統領" }
+      ],
+      "inner": "SELECT ?item ?sl ?start ?startP ?startC ?end ?endP ?endC WHERE { ?item p:P39 ?st . ?st ps:P39 {{position}} ; wikibase:rank ?rank . FILTER(?rank != wikibase:DeprecatedRank) OPTIONAL { ?st pqv:P580 ?sN . ?sN wikibase:timeValue ?start ; wikibase:timePrecision ?startP ; wikibase:timeCalendarModel ?startC . } OPTIONAL { ?st pqv:P582 ?eN . ?eN wikibase:timeValue ?end ; wikibase:timePrecision ?endP ; wikibase:timeCalendarModel ?endC . } ?item wikibase:sitelinks ?sl . }",
+      "order": "ASC(?start)",
+      "rowPerResult": true,
+      "columns": [
+        { "var": "start", "label": "就任", "type": "date", "inner": true },
+        { "var": "end", "label": "退任", "type": "date", "inner": true }
+      ],
+      "notes": "同じ人物が複数回就任している場合は、就任ごとに 1 行ずつ表示します。"
+    },
+    {
+      "id": "world-heritage",
+      "title": "世界の世界遺産",
+      "description": "世界遺産に登録された場所を表示します。国を指定すると絞り込めます。",
+      "icon": "Castle",
+      "params": [
+        { "id": "country", "label": "国（任意）", "type": "entity", "required": false, "placeholder": "例：日本、イタリア" }
+      ],
+      "inner": "SELECT DISTINCT ?item ?sl WHERE { ?item wdt:P1435 wd:Q9259 ; wikibase:sitelinks ?sl . [[country]] }",
+      "optional": { "country": "?item wdt:P17 {{country}} ." },
+      "order": "DESC(?sl)",
+      "outer": "OPTIONAL { ?item wdt:P17 ?country . }",
+      "columns": [
+        { "var": "country", "label": "国", "type": "entity" }
+      ]
+    },
+    {
+      "id": "director-works",
+      "title": "特定監督の映画作品",
+      "description": "監督を指定して、その監督の作品を公開日の順に表示します。",
+      "icon": "Film",
+      "params": [
+        { "id": "director", "label": "監督", "type": "entity", "required": true, "default": { "qid": "Q8006", "label": "黒澤明" }, "placeholder": "例：黒澤明、宮崎駿" }
+      ],
+      "inner": "SELECT ?item (SAMPLE(?s) AS ?sl) (MIN(?d) AS ?released) WHERE { ?item wdt:P57 {{director}} ; wikibase:sitelinks ?s . OPTIONAL { ?item wdt:P577 ?d . } } GROUP BY ?item",
+      "order": "ASC(?released)",
+      "outer": "OPTIONAL { ?item p:P577/psv:P577 ?rN . ?rN wikibase:timeValue ?released ; wikibase:timePrecision ?releasedP ; wikibase:timeCalendarModel ?releasedC . }",
+      "columns": [
+        { "var": "released", "label": "公開日", "type": "date", "inner": true }
+      ]
+    },
+    {
+      "id": "related-people",
+      "title": "特定人物に関連する人物",
+      "description": "家族・師弟・協力者など、ウィキデータに登録された関係でつながる人物を表示します。",
+      "icon": "Users",
+      "params": [
+        { "id": "person", "label": "人物", "type": "entity", "required": true, "default": { "qid": "Q171977", "label": "徳川家康" }, "placeholder": "例：徳川家康、アルベルト・アインシュタイン" }
+      ],
+      "inner": "SELECT DISTINCT ?item ?sl ?prop ?dir WHERE { hint:Query hint:optimizer \"None\" . VALUES (?prop ?wdt) { (wd:P22 wdt:P22) (wd:P25 wdt:P25) (wd:P40 wdt:P40) (wd:P26 wdt:P26) (wd:P3373 wdt:P3373) (wd:P1038 wdt:P1038) (wd:P1066 wdt:P1066) (wd:P802 wdt:P802) (wd:P737 wdt:P737) (wd:P1327 wdt:P1327) (wd:P3342 wdt:P3342) } { {{person}} ?wdt ?item . BIND(\"out\" AS ?dir) } UNION { ?item ?wdt {{person}} . BIND(\"in\" AS ?dir) } ?item wdt:P31 wd:Q5 . ?item wikibase:sitelinks ?sl . }",
+      "order": "DESC(?sl)",
+      "columns": [
+        { "var": "prop", "label": "関係", "type": "relation", "inner": true }
+      ]
+    },
+    {
+      "id": "games-released",
+      "title": "指定期間に発売されたゲーム",
+      "description": "最初の発売日が指定した期間にあるコンピュータゲームを表示します。時間がかかることがあります。",
+      "icon": "Gamepad2",
+      "params": [
+        { "id": "from", "label": "発売年（から）", "type": "year", "required": true, "default": 1990 },
+        { "id": "to", "label": "発売年（まで）", "type": "year", "required": true, "default": 1995 }
+      ],
+      "inner": "SELECT ?item (SAMPLE(?s) AS ?sl) (MIN(?d) AS ?released) WHERE { ?item wdt:P31 wd:Q7889 ; wdt:P577 ?d ; wikibase:sitelinks ?s . } GROUP BY ?item HAVING (YEAR(?released) >= {{from}} && YEAR(?released) <= {{to}})",
+      "order": "DESC(?sl)",
+      "outer": "OPTIONAL { ?item p:P577/psv:P577 ?rN . ?rN wikibase:timeValue ?released ; wikibase:timePrecision ?releasedP ; wikibase:timeCalendarModel ?releasedC . }",
+      "columns": [
+        { "var": "released", "label": "最初の発売日", "type": "date", "inner": true }
+      ]
+    },
+    {
+      "id": "nobel-laureates",
+      "title": "ノーベル賞受賞者",
+      "description": "部門を選んで、受賞者を新しい順に表示します。",
+      "icon": "Award",
+      "params": [
+        {
+          "id": "prize", "label": "部門", "type": "select", "required": true, "default": "Q38104",
+          "options": [
+            { "qid": "Q38104", "label": "物理学賞" },
+            { "qid": "Q44585", "label": "化学賞" },
+            { "qid": "Q80061", "label": "生理学・医学賞" },
+            { "qid": "Q37922", "label": "文学賞" },
+            { "qid": "Q35637", "label": "平和賞" },
+            { "qid": "Q47170", "label": "経済学賞" }
+          ]
+        }
+      ],
+      "inner": "SELECT ?item ?sl ?date ?dateP ?dateC WHERE { ?item p:P166 ?st . ?st ps:P166 {{prize}} . OPTIONAL { ?st pqv:P585 ?dN . ?dN wikibase:timeValue ?date ; wikibase:timePrecision ?dateP ; wikibase:timeCalendarModel ?dateC . } ?item wikibase:sitelinks ?sl . }",
+      "order": "DESC(?date)",
+      "columns": [
+        { "var": "date", "label": "受賞年", "type": "date", "inner": true }
+      ]
+    },
+    {
+      "id": "musicians-born-in",
+      "title": "特定の国で生まれた音楽家",
+      "description": "出生地がその国にある音楽家（歌手・作曲家・ピアニストなどを含む）を表示します。時間がかかることがあります。",
+      "icon": "Music",
+      "params": [
+        { "id": "country", "label": "生まれた国", "type": "entity", "required": true, "default": { "qid": "Q17", "label": "日本" }, "placeholder": "例：日本、オーストリア" }
+      ],
+      "inner": "SELECT DISTINCT ?item ?sl WHERE { hint:Query hint:optimizer \"None\" . VALUES ?occ { wd:Q639669 wd:Q177220 wd:Q36834 wd:Q486748 wd:Q855091 wd:Q488205 wd:Q158852 } ?item wdt:P106 ?occ . ?item wikibase:sitelinks ?sl . FILTER(?sl >= 3) ?item wdt:P19 ?pob . ?pob wdt:P17 {{country}} . }",
+      "order": "DESC(?sl)",
+      "outer": "OPTIONAL { ?item p:P569/psv:P569 ?bN . ?bN wikibase:timeValue ?birth ; wikibase:timePrecision ?birthP ; wikibase:timeCalendarModel ?birthC . }",
+      "columns": [
+        { "var": "birth", "label": "生年月日", "type": "date" }
+      ],
+      "notes": "応答時間を抑えるため、3 件以上のウィキメディアのサイトに記事がある人物に限ります。"
+    },
+    {
+      "id": "subsidiaries",
+      "title": "特定企業の子会社",
+      "description": "上部組織（親会社）として指定した企業が登録されている組織を表示します。",
+      "icon": "Network",
+      "params": [
+        { "id": "company", "label": "企業", "type": "entity", "required": true, "default": { "qid": "Q53268", "label": "トヨタ自動車" }, "placeholder": "例：トヨタ自動車、ソニーグループ" }
+      ],
+      "inner": "SELECT DISTINCT ?item ?sl WHERE { { ?item wdt:P749 {{company}} . } UNION { {{company}} wdt:P355 ?item . } ?item wikibase:sitelinks ?sl . }",
+      "order": "DESC(?sl)",
+      "outer": "OPTIONAL { ?item wdt:P17 ?country . }",
+      "columns": [
+        { "var": "country", "label": "国", "type": "entity" }
+      ]
+    },
+    {
+      "id": "people-multi",
+      "title": "人物を条件で探す（複数条件）",
+      "description": "職業・国籍・出生地・所属・受賞・生年を組み合わせて人物を探します。1 つ以上の条件を指定してください。",
+      "icon": "UserSearch",
+      "params": [
+        { "id": "occupation", "label": "職業", "type": "entity", "required": false, "placeholder": "例：小説家、物理学者" },
+        { "id": "citizenship", "label": "国籍", "type": "entity", "required": false, "placeholder": "例：日本" },
+        { "id": "birthplace", "label": "出生地", "type": "entity", "required": false, "placeholder": "例：大阪府" },
+        { "id": "org", "label": "所属（組織・政党・チーム・勤務先）", "type": "entity", "required": false, "placeholder": "例：自由民主党" },
+        { "id": "award", "label": "受賞", "type": "entity", "required": false, "placeholder": "例：芥川龍之介賞" },
+        { "id": "bornFrom", "label": "生年（から）", "type": "year", "required": false },
+        { "id": "bornTo", "label": "生年（まで）", "type": "year", "required": false }
+      ],
+      "atLeastOne": ["occupation", "citizenship", "birthplace", "org", "award"],
+      "inner": "SELECT DISTINCT ?item ?sl WHERE { [[occupation]] [[citizenship]] [[birthplace]] [[org]] [[award]] ?item wdt:P31 wd:Q5 . [[bornFrom]] [[bornTo]] ?item wikibase:sitelinks ?sl . }",
+      "optional": {
+        "occupation": "?item wdt:P106 {{occupation}} .",
+        "citizenship": "?item wdt:P27 {{citizenship}} .",
+        "birthplace": "?item wdt:P19 ?pobM . ?pobM wdt:P131* {{birthplace}} .",
+        "org": "?item wdt:P463|wdt:P108|wdt:P102|wdt:P54 {{org}} .",
+        "award": "?item wdt:P166 {{award}} .",
+        "bornFrom": "?item wdt:P569 ?bornF . FILTER(YEAR(?bornF) >= {{bornFrom}})",
+        "bornTo": "?item wdt:P569 ?bornT . FILTER(YEAR(?bornT) <= {{bornTo}})"
+      },
+      "order": "DESC(?sl)",
+      "outer": "OPTIONAL { ?item p:P569/psv:P569 ?bN . ?bN wikibase:timeValue ?birth ; wikibase:timePrecision ?birthP ; wikibase:timeCalendarModel ?birthC . }",
+      "columns": [
+        { "var": "birth", "label": "生年月日", "type": "date" }
+      ]
+    },
+    {
+      "id": "works-multi",
+      "title": "作品を条件で探す（複数条件）",
+      "description": "作者・監督・開発元などの制作者、ジャンル、公開年を組み合わせて作品を探します。制作者かジャンルのどちらかを指定してください。",
+      "icon": "BookOpen",
+      "params": [
+        { "id": "creator", "label": "制作者（作者・監督・作曲者・開発元など）", "type": "entity", "required": false, "placeholder": "例：宮崎駿、任天堂" },
+        { "id": "genre", "label": "ジャンル", "type": "entity", "required": false, "placeholder": "例：ロールプレイングゲーム" },
+        { "id": "from", "label": "公開年（から）", "type": "year", "required": false },
+        { "id": "to", "label": "公開年（まで）", "type": "year", "required": false }
+      ],
+      "atLeastOne": ["creator", "genre"],
+      "inner": "SELECT ?item (SAMPLE(?s) AS ?sl) (MIN(?d) AS ?released) WHERE { [[creator]] [[genre]] ?item wikibase:sitelinks ?s . OPTIONAL { ?item wdt:P577 ?d . } } GROUP BY ?item [[range]]",
+      "optional": {
+        "creator": "?item wdt:P50|wdt:P57|wdt:P170|wdt:P86|wdt:P178|wdt:P162 {{creator}} .",
+        "genre": "?item wdt:P136 {{genre}} .",
+        "from": "",
+        "to": ""
+      },
+      "having": { "from": "YEAR(?released) >= {{from}}", "to": "YEAR(?released) <= {{to}}" },
+      "order": "DESC(?sl)",
+      "outer": "OPTIONAL { ?item p:P577/psv:P577 ?rN . ?rN wikibase:timeValue ?released ; wikibase:timePrecision ?releasedP ; wikibase:timeCalendarModel ?releasedC . }",
+      "columns": [
+        { "var": "released", "label": "公開・発売", "type": "date", "inner": true }
+      ]
+    }
+  ]
+}
